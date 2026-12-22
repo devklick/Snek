@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Snek.Web", "Snek.Web\Snek.W
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Snek.Core", "Snek.Core\Snek.Core.csproj", "{F7ABCFCE-A2C8-4950-98B1-3A275FE2B117}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Snek.Core.Tests", "Snek.Core.Tests\Snek.Core.Tests.csproj", "{15217CD0-B70B-4AB0-AF90-B8E7F3C10F4B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -55,6 +57,18 @@ Global
 		{F7ABCFCE-A2C8-4950-98B1-3A275FE2B117}.Release|x64.Build.0 = Release|Any CPU
 		{F7ABCFCE-A2C8-4950-98B1-3A275FE2B117}.Release|x86.ActiveCfg = Release|Any CPU
 		{F7ABCFCE-A2C8-4950-98B1-3A275FE2B117}.Release|x86.Build.0 = Release|Any CPU
+		{15217CD0-B70B-4AB0-AF90-B8E7F3C10F4B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{15217CD0-B70B-4AB0-AF90-B8E7F3C10F4B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{15217CD0-B70B-4AB0-AF90-B8E7F3C10F4B}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{15217CD0-B70B-4AB0-AF90-B8E7F3C10F4B}.Debug|x64.Build.0 = Debug|Any CPU
+		{15217CD0-B70B-4AB0-AF90-B8E7F3C10F4B}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{15217CD0-B70B-4AB0-AF90-B8E7F3C10F4B}.Debug|x86.Build.0 = Debug|Any CPU
+		{15217CD0-B70B-4AB0-AF90-B8E7F3C10F4B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{15217CD0-B70B-4AB0-AF90-B8E7F3C10F4B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{15217CD0-B70B-4AB0-AF90-B8E7F3C10F4B}.Release|x64.ActiveCfg = Release|Any CPU
+		{15217CD0-B70B-4AB0-AF90-B8E7F3C10F4B}.Release|x64.Build.0 = Release|Any CPU
+		{15217CD0-B70B-4AB0-AF90-B8E7F3C10F4B}.Release|x86.ActiveCfg = Release|Any CPU
+		{15217CD0-B70B-4AB0-AF90-B8E7F3C10F4B}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -69,9 +69,18 @@ Open a terminal, navigate to the folder you extracted the zip file to (e.g. `cd 
 | Left Arrow, A  | Face left/west          |
 | Right Arrow, D | Face right/east         |
 | Down Arrow, S  | Face down/south         |
-| Escape         | Toggle pause            |
+| Escape         | Pause and open options  |
 | R              | Replay (when game over) |
 | Escape         | Quit (when game over)   |
+
+## Options menu (when paused)
+
+| Keys                   | Description                    |
+| ---------------------- | ------------------------------ |
+| Up/Down Arrow, W/S     | Move between items             |
+| Left/Right Arrow, A/D  | Change the selected setting    |
+| Enter, Space           | Toggle a setting, or select an action |
+| Escape                 | Close the menu and resume      |
 
 # Audio
 
@@ -79,7 +88,9 @@ The sound effects are annoying. Love 'em or hate 'em. If they're too much for yo
 
 # Game options
 
-There are a number of options that can can be configured when starting a game. The only way to specify these options at present is via command line arguments, so the game would have to be launched from the command line rather than by double-clicking the executable.
+There are a number of options that can can be configured when starting a game, via command line arguments (so the game would have to be launched from the command line rather than by double-clicking the executable).
+
+They can also be changed while playing: press Escape to pause the game and open the options menu. Changes are applied when the menu is closed. Changing the width or height starts a new game at the new size, and the sizes on offer are limited to what fits in your terminal. The menu also lets you restart or quit the game. In the web version, the audio, debug log and quit options aren't shown (and escape doesn't quit after a game over), as they don't apply in a browser.
 
 ## Supported arguments
 
@@ -99,7 +110,7 @@ There are a number of options that can can be configured when starting a game. T
 
 - Arguments: `--height`, `-y`
 - Description: The number of cells along the vertical axis
-- Type: Number (min 6, max 80)
+- Type: Number (min 12, max 80)
 - Default: 15
 
 ### Initial Game Speed

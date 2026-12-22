@@ -23,15 +23,15 @@ public class CliGameSettings
         DebugLogging = false,
     };
 
-    [CliArg("width", "x"), Range(13, 80)]
+    [CliArg("width", "x"), Range(GameSettings.MinWidth, GameSettings.MaxWidth)]
     [Description("The number of cells along the horizontal axis")]
     public int Width { get; set; }
 
-    [CliArg("height", "y"), Range(6, 80)]
+    [CliArg("height", "y"), Range(GameSettings.MinHeight, GameSettings.MaxHeight)]
     [Description("The number of cells along the vertical axis")]
     public int Height { get; set; }
 
-    [CliArg("speed", "s"), Range(1, 50)]
+    [CliArg("speed", "s"), Range(GameSettings.MinSpeed, GameSettings.MaxSpeed)]
     [Description("The starting number of times per second the snake will move")]
     public int InitialTicksPerSecond { get; set; }
 

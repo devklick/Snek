@@ -16,12 +16,14 @@ namespace Snek.Core;
 /// </summary>
 public class Game
 {
-    private readonly GameGrid _grid;
+    // The grid, HUD and display are rebuilt when the grid size changes, so they can't be readonly.
+    private GameGrid _grid;
     private Player _player;
-    private readonly Display _display;
-    private readonly Hud _hud;
+    private Display _display;
+    private Hud _hud;
+    private readonly IConsole _console;
     private readonly InputManager _input;
-    private readonly GamePlayTimer _timer;
+    private GamePlayTimer _timer;
     private Enemy? _enemy;
     private GameState _gameState;
 
@@ -35,6 +37,34 @@ public class Game
     private readonly FileLogger _logger;
     private readonly Func<Task>? _afterLoop;
 
+    /// <summary>
+    /// How often to check for input when waiting on the player (in the options menu, or after the game is over).
+    /// </summary>
+    private const int InputPollDelayMs = 15;
+
+    /// <summary>
+    /// Set when settings that change the grid size have been applied, so the next restart rebuilds the board.
+    /// </summary>
+    private bool _rebuildRequired;
+
+    /// <summary>
+    /// How a loop ended, so <see cref="Play"/> knows what to do next.
+    /// </summary>
+    private enum LoopOutcome
+    {
+        /// <summary>Carry on with the current game.</summary>
+        Continue,
+
+        /// <summary>The game has been won or lost.</summary>
+        Over,
+
+        /// <summary>Start a new game.</summary>
+        Restart,
+
+        /// <summary>Stop playing.</summary>
+        Quit,
+    }
+
     public Game(GameSettings settings, IConsole console, Func<Task>? afterLoop = null)
     {
         _settings = settings;
@@ -44,22 +74,13 @@ public class Game
         _audio = new AudioManager(settings.AudioEnabled);
         _ticksPerSecond = _settings.InitialTicksPerSecond;
 
-        // Set up the game timer to tick every 1 second
-        _timer = new GamePlayTimer(1000);
+        _timer = new GamePlayTimer();
 
-        _input = new(console);
+        _console = console;
+        // A web page has nothing to quit to, so quitting is only possible outside the browser.
+        _input = new(console, allowQuit: !OperatingSystem.IsBrowser());
 
-        // The order of operations is important here.
-        // The grid has to be created first
-        _grid = new(_settings.Width, _settings.Height);
-
-        // The HUD is drawn below the game grid, and it's cells do not get multiplied. 
-        // However we want it's width to the the same as the multiplied grid width.
-        // The idea of passing in event's as references isnt great, but it gets the job done.
-        _hud = new Hud(settings.HudWidth, settings.HudHeight, new Position(0, _grid.Height), _input, ref ScoreUpdated, ref _timer, ref GameStateUpdated);
-
-        // Next, the display needs to be created, so it knows about and draws the grid and HUD
-        _display = new(console, settings.DisplayWidth, settings.DisplayHeight, settings.DisplayWidthMultiplier, settings.DisplayHeightMultiplier, _grid, _hud);
+        BuildBoard();
 
         _afterLoop = afterLoop;
 
@@ -68,13 +89,68 @@ public class Game
     }
 
     /// <summary>
+    /// Creates the grid, HUD and display for the current settings, replacing any that already exist.
+    /// </summary>
+    [MemberNotNull(nameof(_grid), nameof(_hud), nameof(_display))]
+    private void BuildBoard()
+    {
+        // Disconnect the old board, if there is one, so it stops drawing.
+        // The HUD is the only thing subscribed to these events.
+        _display?.Detach();
+        ScoreUpdated = null;
+        GameStateUpdated = null;
+        _timer.Updated = null;
+
+        // The order of operations is important here.
+        // The grid has to be created first
+        _grid = new(_settings.Width, _settings.Height);
+
+        // The HUD is drawn below the game grid, and it's cells do not get multiplied. 
+        // However we want it's width to the the same as the multiplied grid width.
+        // The idea of passing in event's as references isnt great, but it gets the job done.
+        _hud = new Hud(_settings.HudWidth, _settings.HudHeight, new Position(0, _grid.Height), _input, ref ScoreUpdated, ref _timer, ref GameStateUpdated);
+
+        // Next, the display needs to be created, so it knows about and draws the grid and HUD
+        _display = new(_console, _settings.DisplayWidth, _settings.DisplayHeight, _settings.DisplayWidthMultiplier, _settings.DisplayHeightMultiplier, _grid, _hud);
+    }
+
+    /// <summary>
     /// Starts game play and carries out the game logic. 
-    /// This method will not return until the gameplay is complete.
+    /// This method will not return until the player quits.
     /// </summary>
     public async Task Play()
     {
-        await GameLoop();
-        await ReplayLoop();
+        while (true)
+        {
+            var outcome = await GameLoop();
+
+            if (outcome == LoopOutcome.Over)
+            {
+                outcome = await ReplayLoop();
+            }
+
+            if (outcome == LoopOutcome.Quit)
+            {
+                SetGameState(GameState.Exiting);
+                return;
+            }
+
+            Restart();
+        }
+    }
+
+    /// <summary>
+    /// Starts a new game, rebuilding the board first if the grid size has changed.
+    /// </summary>
+    private void Restart()
+    {
+        _logger.LogInfo(GetLogEventType(), "Restarting", _rebuildRequired);
+        if (_rebuildRequired)
+        {
+            BuildBoard();
+            _rebuildRequired = false;
+        }
+        Initialize(true);
     }
 
     [MemberNotNull(nameof(_player)), MemberNotNull(nameof(_enemy))]
@@ -109,11 +185,11 @@ public class Game
         _grid.Add(_player);
     }
 
-    private async Task GameLoop()
+    private async Task<LoopOutcome> GameLoop()
     {
         SetGameState(GameState.Playing);
 
-        while (!_gameState.IsOver)
+        while (true)
         {
             _logger.LogInfo(GetLogEventType(), "Begin wait", Delay);
             await Task.Delay(Delay);
@@ -128,12 +204,8 @@ public class Game
 
             if (input == PlayerInput.TogglePause)
             {
-                HandleTogglePause();
-            }
-
-            if (_gameState == GameState.Paused)
-            {
-                _afterLoop?.Invoke();
+                var outcome = await OptionsLoop();
+                if (outcome != LoopOutcome.Continue) return outcome;
                 continue;
             }
 
@@ -143,13 +215,112 @@ public class Game
             }
 
             await Tick();
-            _afterLoop?.Invoke();
+            _timer.Poll();
+            await AfterLoop();
+
+            if (_gameState.IsOver) return LoopOutcome.Over;
         }
     }
 
-    private async Task ReplayLoop()
+    /// <summary>
+    /// Pauses the game and shows the options menu until the player closes it.
+    /// </summary>
+    private async Task<LoopOutcome> OptionsLoop()
     {
-        while (_gameState.IsOver)
+        SetGameState(GameState.Paused);
+
+        var (maxWidth, maxHeight) = GetMaxGridSize();
+        var menu = new OptionsMenu(_settings, maxWidth, maxHeight, OperatingSystem.IsBrowser());
+
+        DrawMenu(menu, includeBackground: true);
+        await AfterLoop();
+
+        while (true)
+        {
+            var input = await _input.GetInput(_gameState);
+            if (input == null)
+            {
+                await Task.Delay(InputPollDelayMs);
+                continue;
+            }
+
+            _logger.LogInfo(GetLogEventType(), "Options menu input captured", input);
+
+            switch (menu.Handle(input.Value))
+            {
+                case OptionsMenuResult.Redraw:
+                    DrawMenu(menu, includeBackground: false);
+                    await AfterLoop();
+                    break;
+
+                case OptionsMenuResult.Resume:
+                    // A new grid size needs a new game. ApplySettings records that in _rebuildRequired
+                    // (menu.SizeChanged can't be used afterwards, as the settings it compares against now match).
+                    ApplySettings(menu);
+                    if (_rebuildRequired) return LoopOutcome.Restart;
+
+                    _display.Redraw();
+                    SetGameState(GameState.Playing);
+                    await AfterLoop();
+                    return LoopOutcome.Continue;
+
+                case OptionsMenuResult.Restart:
+                    ApplySettings(menu);
+                    return LoopOutcome.Restart;
+
+                case OptionsMenuResult.Quit:
+                    return LoopOutcome.Quit;
+            }
+        }
+    }
+
+    private void DrawMenu(OptionsMenu menu, bool includeBackground)
+        => _display.DrawOverlay(menu.GetCells(_settings.DisplayWidth, _settings.Height * _settings.DisplayHeightMultiplier, includeBackground));
+
+    /// <summary>
+    /// Applies the settings chosen in the options menu to the game.
+    /// Grid size changes only take effect when the game restarts.
+    /// </summary>
+    private void ApplySettings(OptionsMenu menu)
+    {
+        var speedChanged = menu.Pending.InitialTicksPerSecond != _settings.InitialTicksPerSecond;
+        var sizeChanged = menu.SizeChanged;
+
+        // Copy into the existing settings object rather than replacing it,
+        // so the host (e.g. the web page) still holds the settings the game is using.
+        _settings.CopyFrom(menu.Pending);
+
+        _audio.Enabled = _settings.AudioEnabled;
+        _logger.Enabled = _settings.DebugLogging;
+
+        // A new speed takes effect straight away.
+        if (speedChanged) _ticksPerSecond = _settings.InitialTicksPerSecond;
+
+        if (sizeChanged) _rebuildRequired = true;
+
+        _logger.LogInfo(GetLogEventType(), "Settings applied", _settings);
+    }
+
+    /// <summary>
+    /// Works out the largest grid that will fit in the console, so the options menu doesn't offer sizes that won't fit.
+    /// </summary>
+    private (int maxWidth, int maxHeight) GetMaxGridSize()
+    {
+        // The display adds an extra row on consoles it resizes, to allow for overflow.
+        var overflowRows = _console.CanResize ? 1 : 0;
+
+        var maxWidth = _console.LargestWindowWidth / _settings.DisplayWidthMultiplier;
+        var maxHeight = (_console.LargestWindowHeight - _settings.HudHeight - overflowRows) / _settings.DisplayHeightMultiplier;
+
+        // Never offer less than the current size (which we know fits), or more than the overall maximum.
+        return (
+            Math.Min(GameSettings.MaxWidth, Math.Max(maxWidth, _settings.Width)),
+            Math.Min(GameSettings.MaxHeight, Math.Max(maxHeight, _settings.Height)));
+    }
+
+    private async Task<LoopOutcome> ReplayLoop()
+    {
+        while (true)
         {
             var input = await _input.GetInput(_gameState);
 
@@ -161,32 +332,17 @@ public class Game
             if (input == PlayerInput.Replay)
             {
                 _logger.LogInfo(GetLogEventType(), "Initializing replay");
-                SetGameState(GameState.Initializing);
-                Initialize(true);
-                await Play();
+                return LoopOutcome.Restart;
             }
             else if (input == PlayerInput.Quit)
             {
-                _gameState = GameState.Exiting;
+                return LoopOutcome.Quit;
             }
-            await Task.Delay(1);
+            await Task.Delay(InputPollDelayMs);
         }
     }
 
-    /// <summary>
-    /// Toggles play/pause based on the current game state.
-    /// </summary>
-    private void HandleTogglePause()
-    {
-        if (_gameState == GameState.Playing)
-        {
-            SetGameState(GameState.Paused);
-        }
-        else if (_gameState == GameState.Paused)
-        {
-            SetGameState(GameState.Playing);
-        }
-    }
+    private Task AfterLoop() => _afterLoop?.Invoke() ?? Task.CompletedTask;
 
     /// <summary>
     /// Handles the players request to turn and face the specified <paramref name="direction"/>.

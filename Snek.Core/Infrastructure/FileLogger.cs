@@ -8,17 +8,17 @@ public class FileLogger
     private string _fileName;
     private LogLevel[] _logLevels;
     private readonly LogLevel[] _allLogLevels = [LogLevel.Debug, LogLevel.Info, LogLevel.Error];
-    private readonly bool _enabled;
+    public bool Enabled { get; set; }
 
     public FileLogger(bool enabled, params LogLevel[] logLevels)
     {
-        _enabled = enabled;
+        Enabled = enabled;
         Initialize(logLevels);
     }
 
     public void Log(LogLevel logLevel, string eventType, string message, object[] parameters)
     {
-        if (!_enabled || !_logLevels.Contains(logLevel)) return;
+        if (!Enabled || !_logLevels.Contains(logLevel)) return;
         Directory.CreateDirectory(_path);
 
         var filePath = Path.Join(_path, _fileName);

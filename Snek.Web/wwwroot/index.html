@@ -27,6 +27,14 @@
         <a class="dismiss">🗙</a>
     </div>
     <script src="_framework/blazor.webassembly.js"></script>
+    <script>
+        // The game uses the arrow keys and space, which would otherwise scroll the page when the game doesn't fit on screen.
+        // Only those keys are blocked, and only while the game has focus, so browser shortcuts still work.
+        const gameKeys = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "]);
+        document.addEventListener("keydown", e => {
+            if (gameKeys.has(e.key) && e.target.closest?.(".console-window")) e.preventDefault();
+        });
+    </script>
 </body>
 
 </html>

@@ -11,25 +11,13 @@
 
 <div class="console-window text-center my-3" @onkeydown="@Console.OnKeyDown" tabindex="0">
     <div class="d-inline-block bg-dark text-light border p-2 text-start shadow padding-0">
-        <pre class="console">
-            <code>@Console.State</code>
-            <style>
-                code {
-                    display: grid;
-                    @* dunno why we need to +1 here *@
-                    grid-template-columns: repeat(@GridColumns, 1fr);
-                    grid-template-rows: repeat(@GridRows, 1fr);
-                }
-            </style>
-        </pre>
+        @* Each row is its own grid, so a change only re-renders and re-lays-out the rows it touches. *@
+        <pre class="console"><code style="--console-columns: @Console.WindowWidth">@foreach (var row in Console.Rows){<div class="console-row">@row</div>}</code></pre>
     </div>
 </div>
 
 @code
 {
-    int GridRows => Console.WindowHeight + 1;
-    int GridColumns => Console.WindowWidth + 1;
-
     Snek.Core.Settings.GameSettings Settings = Core.Settings.GameSettings.Default;
     Snek.Web.WebConsole Console;
     Snek.Core.Game Game;

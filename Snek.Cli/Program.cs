@@ -13,7 +13,17 @@ class Program
         HandleArgs(cliArgs);
 
         var console = new CliConsole();
-        await new Game(cliArgs.GameSettings, console).Play();
+        try
+        {
+            await new Game(cliArgs.GameSettings, console).Play();
+        }
+        finally
+        {
+            // Leave the terminal how we found it
+            Console.ResetColor();
+            Console.Clear();
+            Console.CursorVisible = true;
+        }
     }
 
     private static void HandleArgs(CliArgs cliArgs)

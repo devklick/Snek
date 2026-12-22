@@ -10,7 +10,9 @@ public class InputManager
 
     private readonly IConsole _console;
 
-    public InputManager(IConsole console)
+    /// <param name="console">The console to read keys from.</param>
+    /// <param name="allowQuit">Whether the player can quit. When false, the keys that would quit do nothing.</param>
+    public InputManager(IConsole console, bool allowQuit = true)
     {
         _console = console;
         _KapToActionMap = new()
@@ -28,13 +30,33 @@ public class InputManager
             { (GameState.Playing, ConsoleKey.D), PlayerInput.FaceEast},
 
             { (GameState.Playing, ConsoleKey.Escape), PlayerInput.TogglePause },
+
+            // While paused, the options menu is open
             { (GameState.Paused, ConsoleKey.Escape), PlayerInput.TogglePause },
+            { (GameState.Paused, ConsoleKey.UpArrow), PlayerInput.MenuUp },
+            { (GameState.Paused, ConsoleKey.W), PlayerInput.MenuUp },
+            { (GameState.Paused, ConsoleKey.DownArrow), PlayerInput.MenuDown },
+            { (GameState.Paused, ConsoleKey.S), PlayerInput.MenuDown },
+            { (GameState.Paused, ConsoleKey.LeftArrow), PlayerInput.MenuLeft },
+            { (GameState.Paused, ConsoleKey.A), PlayerInput.MenuLeft },
+            { (GameState.Paused, ConsoleKey.RightArrow), PlayerInput.MenuRight },
+            { (GameState.Paused, ConsoleKey.D), PlayerInput.MenuRight },
+            { (GameState.Paused, ConsoleKey.Enter), PlayerInput.MenuSelect },
+            { (GameState.Paused, ConsoleKey.Spacebar), PlayerInput.MenuSelect },
 
             { (GameState.GameOver, ConsoleKey.R), PlayerInput.Replay },
             { (GameState.GameOver, ConsoleKey.Escape), PlayerInput.Quit },
             { (GameState.Won, ConsoleKey.R), PlayerInput.Replay },
             { (GameState.Won, ConsoleKey.Escape), PlayerInput.Quit },
         };
+
+        if (!allowQuit)
+        {
+            foreach (var mapping in _KapToActionMap.Where(entry => entry.Value == PlayerInput.Quit).ToList())
+            {
+                _KapToActionMap.Remove(mapping.Key);
+            }
+        }
 
         _actionToKeyMap = [];
 

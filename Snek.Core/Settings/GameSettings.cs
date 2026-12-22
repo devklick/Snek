@@ -6,6 +6,15 @@ namespace Snek.Core.Settings;
 
 public class GameSettings
 {
+    // Size limits shared by the CLI args and the in-game options menu.
+    // The minimums are what the HUD and the options menu need to fit on screen.
+    public const int MinWidth = 13;
+    public const int MaxWidth = 80;
+    public const int MinHeight = 12;
+    public const int MaxHeight = 80;
+    public const int MinSpeed = 1;
+    public const int MaxSpeed = 50;
+
     /// <summary>
     /// Creates a new instance populated with the default settings.
     /// A fresh instance is returned on every access, so callers can modify it without affecting anyone else.
@@ -47,6 +56,28 @@ public class GameSettings
     public int DisplayHeight => (DisplayHeightMultiplier * Height) + HudHeight;
     public int HudWidth => DisplayWidth;
     public int HudHeight => DisplayHeightMultiplier * 5;
+
+    /// <summary>
+    /// Creates an independent copy of these settings.
+    /// </summary>
+    public GameSettings Clone() => (GameSettings)MemberwiseClone();
+
+    /// <summary>
+    /// Overwrites these settings with the values from <paramref name="other"/>.
+    /// Used to apply changes in place, so anyone holding a reference to this instance sees them.
+    /// </summary>
+    public void CopyFrom(GameSettings other)
+    {
+        Width = other.Width;
+        Height = other.Height;
+        InitialTicksPerSecond = other.InitialTicksPerSecond;
+        IncreaseSpeedOnEnemyDestroyed = other.IncreaseSpeedOnEnemyDestroyed;
+        WallCollisionBehavior = other.WallCollisionBehavior;
+        DebugLogging = other.DebugLogging;
+        AudioEnabled = other.AudioEnabled;
+        DisplayWidthMultiplier = other.DisplayWidthMultiplier;
+        DisplayHeightMultiplier = other.DisplayHeightMultiplier;
+    }
 
     public override string ToString()
     {

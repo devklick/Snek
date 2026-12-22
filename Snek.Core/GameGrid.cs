@@ -125,6 +125,28 @@ public class GameGrid : IStyled<Cell>, IGrid
     public void Reset() => BuildGridCells();
 
     /// <summary>
+    /// Gets the cells as they currently appear on screen: the background cells,
+    /// with the player and enemy cells layered on top.
+    /// </summary>
+    public IEnumerable<Cell> GetRenderedCells()
+    {
+        var cells = Cells.ToDictionary(cell => cell.Position);
+
+        if (_enemy != null) cells[_enemy.Cell.Position] = _enemy.Cell;
+
+        // Draw the tail first so the head always wins, should any cells overlap.
+        if (_player != null)
+        {
+            for (var i = _player.Cells.Count - 1; i >= 0; i--)
+            {
+                cells[_player.Cells[i].Position] = _player.Cells[i];
+            }
+        }
+
+        return cells.Values;
+    }
+
+    /// <summary>
     /// Invokes the event that's fired when a cell has been updated.
     /// </summary>
     /// <param name="cell">The cell that was updated</param>
@@ -149,8 +171,11 @@ public class GameGrid : IStyled<Cell>, IGrid
     {
         ArgumentNullException.ThrowIfNull(_player);
         _player.Face(direction);
-        OnCellUpdated(_player.CreateCell(_player.Head.Position, true, direction));
 
+        // Store the new head cell (rather than only drawing it) so redraws show the head facing the right way.
+        var newHead = _player.CreateCell(_player.Head.Position, true, direction);
+        _player.Cells[0] = newHead;
+        OnCellUpdated(newHead);
     }
 
     public Cell CreateCell(Position position)

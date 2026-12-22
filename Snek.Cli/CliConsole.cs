@@ -34,6 +34,13 @@ public class CliConsole : IConsole
         get => Console.KeyAvailable;
     }
 
+    // Only Windows lets a program resize its console window.
+    public bool CanResize => OperatingSystem.IsWindows();
+
+    public int LargestWindowWidth => OperatingSystem.IsWindows() ? Console.LargestWindowWidth : Console.WindowWidth;
+
+    public int LargestWindowHeight => OperatingSystem.IsWindows() ? Console.LargestWindowHeight : Console.WindowHeight;
+
     public Task Clear()
     {
         Console.Clear();
