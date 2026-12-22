@@ -6,7 +6,11 @@ namespace Snek.Core.Settings;
 
 public class GameSettings
 {
-    public static readonly GameSettings Default = new()
+    /// <summary>
+    /// Creates a new instance populated with the default settings.
+    /// A fresh instance is returned on every access, so callers can modify it without affecting anyone else.
+    /// </summary>
+    public static GameSettings Default => new()
     {
         Width = 15,
         Height = 15,

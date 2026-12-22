@@ -4,7 +4,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Snek.Core;
 using Snek.Core.Extensions;
-using Snek.Core.Settings;
 
 namespace Snek.Cli.Args;
 

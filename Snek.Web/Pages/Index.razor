@@ -50,7 +50,7 @@
         */
         Console = new WebConsole();
         Console.TriggerRefresh = StateHasChanged;
-        Game = new(Core.Settings.GameSettings.Default, Console, async () =>
+        Game = new(Settings, Console, async () =>
         {
             if (Console.StateHasChanged)
             {
