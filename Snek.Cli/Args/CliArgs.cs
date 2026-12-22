@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using Snek.Core;
 using Snek.Core.Extensions;
 using Snek.Core.Settings;
 
@@ -85,7 +86,7 @@ public class CliArgs
     {
         if (argProp.PropertyType.IsEnum)
         {
-            return GetEnumTypeInfo(argProp);
+            return GetEnumTypeInfo(argProp.PropertyType);
         }
         else if (argProp.PropertyType == typeof(int))
         {
@@ -114,22 +115,28 @@ public class CliArgs
         return new(type, validation);
     }
 
-    [UnconditionalSuppressMessage("AssemblyLoadTrimming", "IL2026:RequiresUnreferencedCode",
-        Justification = "Seems to work, so it's not a problem until it's a problem")]
-    [UnconditionalSuppressMessage("AssemblyLoadTrimming", "IL2075:RequiresUnreferencedCode",
-        Justification = "Seems to work, so it's not a problem until it's a problem")]
-    private static CliArgTypeDefinition GetEnumTypeInfo(PropertyInfo argProp)
+    /// <summary>
+    /// Maps an enum property type to the generic <see cref="GetEnumTypeInfo{TEnum}"/>, so the enum type
+    /// is known at compile time and the trimmer preserves the fields (and their descriptions) we read.
+    /// Any new enum used as a CLI arg needs to be added here.
+    /// </summary>
+    private static CliArgTypeDefinition GetEnumTypeInfo(Type enumType) => enumType switch
     {
-        var names = new List<string>();
-        var allowedValues = Enum.GetValues(argProp.PropertyType).Cast<Enum>().Select(e =>
+        _ when enumType == typeof(WallCollisionBehavior) => GetEnumTypeInfo<WallCollisionBehavior>(),
+        _ => throw new NotImplementedException($"Unsupported enum type {enumType} for CliArgAttribute"),
+    };
+
+    private static CliArgTypeDefinition GetEnumTypeInfo<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] TEnum>()
+        where TEnum : struct, Enum
+    {
+        var allowedValues = Enum.GetValues<TEnum>().Select(value =>
         {
-            var name = e.ToString();
-            names.Add(name);
-            var members = argProp.PropertyType.GetMember(name);
-            var description = GetDescription(members.First());
-            return (name, description);
+            var name = value.ToString();
+            var field = typeof(TEnum).GetField(name, BindingFlags.Public | BindingFlags.Static)!;
+            return (name, description: GetDescription(field));
         }).ToList();
-        return new("Enum", $"{string.Join(", ", names)}", allowedValues);
+
+        return new("Enum", string.Join(", ", allowedValues.Select(v => v.name)), allowedValues);
     }
 
     private static IEnumerable<(PropertyInfo argProp, CliArgAttribute attr)> GetArgProps()
