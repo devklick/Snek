@@ -28,10 +28,10 @@ public class CliArgs
             return;
         }
 
-        for (int i = 0; i < args.Length; i += 2)
+        for (int i = 0; i < args.Length; i++)
         {
             var name = args[i];
-            var value = args.Length >= i + 2 ? args[i + 1] : null;
+            var value = i + 1 < args.Length ? args[i + 1] : null;
 
             var (argProp, attr) = argProps.FirstOrDefault(a => a.attr.FullName == name || a.attr.ShortNames.Any(shortName => shortName == name));
 
@@ -40,6 +40,16 @@ public class CliArgs
                 Errors.Add($"Unknown argument: {name}");
                 return;
             }
+
+            // Boolean args can be used as flags: `-i` on its own means `-i true`.
+            // Only consume the next arg as the value if it's an explicit true/false.
+            if (argProp.PropertyType == typeof(bool) && !bool.TryParse(value, out _))
+            {
+                argProp.SetValue(GameSettings, true);
+                continue;
+            }
+
+            i++; // the next arg was consumed as this arg's value
 
             var validation = attr.Validate(argProp, value);
 
