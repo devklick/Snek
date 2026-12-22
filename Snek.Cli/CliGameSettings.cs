@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+using Snek.Cli.Args;
 using Snek.Core;
 using Snek.Core.Settings;
 
