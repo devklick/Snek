@@ -33,7 +33,7 @@ jobs:
       - name: Setup .Net
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: "11.0.x"
 
       - name: Install .Net dependencies
         run: dotnet restore
@@ -83,7 +83,7 @@ jobs:
       - name: Setup .Net
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: "11.0.x"
 
       - name: Run publish Windows
         run: dotnet publish -c release -r win-x64 ./Snek.Console "-p:Version=${{ env.RELEASE_VERSION }}" -o build/win-x64
