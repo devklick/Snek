@@ -9,7 +9,7 @@
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build",
-      "program": "${workspaceFolder}/Snek.Cli/bin/Debug/net7.0/Snek.dll",
+      "program": "${workspaceFolder}/Snek.Cli/bin/Debug/net11.0/linux-x64/Snek.dll",
       "args": [
         // "--help",
         // "--width",
@@ -27,7 +27,7 @@
         // "--debug",
         // "true"
       ],
-      "cwd": "${workspaceFolder}/Snek.Cli/bin/Debug/net7.0/",
+      "cwd": "${workspaceFolder}/Snek.Cli/bin/Debug/net11.0/linux-x64/",
       "console": "externalTerminal",
       "stopAtEntry": false
     },

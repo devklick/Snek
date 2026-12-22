@@ -20,7 +20,7 @@ public class GameGrid : IStyled<Cell>, IGrid
     public ConsoleColor SpriteColor => ConsoleColor.DarkGray;
     public char Sprite => ' ';
 
-    public List<Cell> Cells { get; } = new();
+    public List<Cell> Cells { get; } = [];
     private Player? _player;
     private Enemy? _enemy;
     private readonly Random _random = new();
@@ -97,7 +97,8 @@ public class GameGrid : IStyled<Cell>, IGrid
     public void ExtendPlayerTail(Position position)
     {
         ArgumentNullException.ThrowIfNull(_player);
-        var cell = _player.CreateCell(position);
+        var direction = Position.GetDirectionOfTravel(position, _player.Tail.Position);
+        var cell = _player.CreateCell(position, false, direction);
         _player.Cells.Add(cell);
         OnCellUpdated(cell);
     }

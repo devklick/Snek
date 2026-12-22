@@ -1,26 +1,20 @@
 namespace Snek.Core;
 
-public readonly struct Position
+public readonly struct Position(int x, int y)
 {
     /// <summary>
     /// The position along the X (horizontal) axis.
     /// </summary>
-    public int X { get; }
+    public int X { get; } = x;
     /// <summary>
     /// The position along the y (vertical) axis.
     /// </summary>
-    public int Y { get; }
+    public int Y { get; } = y;
 
     /// <summary>
     /// Default value to be used for the Position class.
     /// </summary>
     public static readonly Position Default = new(0, 0);
-
-    public Position(int x, int y)
-    {
-        X = x;
-        Y = y;
-    }
 
     /// <summary>
     /// Gives the ability to perform a comparison between the current instance of the Position class with another.
@@ -87,4 +81,13 @@ public readonly struct Position
         Direction.West => new Position(X - 1, Y),
         _ => throw new NotImplementedException($"Direction {direction} not supported"),
     };
+
+    public static Direction GetDirectionOfTravel(Position from, Position to)
+    {
+        if (from.X > to.X) return Direction.West;
+        if (from.X < to.X) return Direction.East;
+        if (from.Y > to.Y) return Direction.North;
+        if (from.Y < to.Y) return Direction.South;
+        throw new NotImplementedException("No implementation for cells that are on the position");
+    }
 }

@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
-using Snek.Core;
+using Snek.Core.Extensions;
 using Snek.Core.Settings;
 
 namespace Snek.Cli.Args;
@@ -12,8 +12,8 @@ public class CliArgs
     public CliGameSettings GameSettings { get; } = CliGameSettings.Default;
     public bool RequiresHelp { get; private set; }
     public CliHelpInfo HelpInfo { get; private set; }
-    public List<string> Errors { get; } = new();
-    public bool HasError => Errors.Any();
+    public List<string> Errors { get; } = [];
+    public bool HasError => !Errors.IsEmpty;
 
     public CliArgs(string[] args)
     {
@@ -32,7 +32,7 @@ public class CliArgs
             var name = args[i];
             var value = args.Length >= i + 2 ? args[i + 1] : null;
 
-            var (argProp, attr) = argProps.FirstOrDefault(a => a.attr.FullName == name || a.attr.ShortName == name);
+            var (argProp, attr) = argProps.FirstOrDefault(a => a.attr.FullName == name || a.attr.ShortNames.Any(shortName => shortName == name));
 
             if (attr == null)
             {
@@ -60,7 +60,7 @@ public class CliArgs
             var description = GetDescription(argProp);
             var typeInfo = GetTypeInfo(argProp);
 
-            var cliArg = new CliArgHelpInfo(attr.FullName, attr.ShortName, description)
+            var cliArg = new CliArgHelpInfo(attr.FullName, attr.ShortNames, description)
             {
                 Default = GetDefault(argProp),
                 Type = typeInfo.Type,
@@ -132,11 +132,11 @@ public class CliArgs
         return new("Enum", $"{string.Join(", ", names)}", allowedValues);
     }
 
-    private IEnumerable<(PropertyInfo argProp, CliArgAttribute attr)> GetArgProps()
+    private static IEnumerable<(PropertyInfo argProp, CliArgAttribute attr)> GetArgProps()
     {
         var flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.SetProperty;
 
-        return GameSettings.GetType().GetProperties(flags)
+        return typeof(CliGameSettings).GetProperties(flags)
             .Select(argProp => (argProp, attr: argProp.GetCustomAttribute<CliArgAttribute>()))
             .Where(value => value.attr != null)!;
     }

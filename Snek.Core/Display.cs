@@ -37,10 +37,8 @@ public class Display
     private readonly int _heightMultiplier;
 
     /// <summary>
-    /// A simple object intended to be used for locking the <see cref="Draw"/> method.
+    /// The console that cells are drawn to.
     /// </summary>
-    private readonly object drawLock = new();
-
     private readonly IConsole _console;
 
     /// <summary>
@@ -78,33 +76,30 @@ public class Display
     /// <param name="disableMultipliers">Whether or not multiplication (or rather repetition) of cells should be disabled.</param>
     private void Draw(Cell cell, Position? offset = null, bool disableMultipliers = false)
     {
-        lock (drawLock)
+        offset ??= Position.Default;
+        var _bgCopy = _console.BackgroundColor;
+        var _fgCopy = _console.ForegroundColor;
+
+        _console.BackgroundColor = cell.BackgroundColor;
+        _console.ForegroundColor = cell.SpriteColor;
+
+        var heightMultiplier = disableMultipliers ? 1 : _heightMultiplier;
+        var widthMultiplier = disableMultipliers ? 1 : _widthMultiplier;
+
+        // the grid cell may take up more than one display cell. 
+        for (int r = 0; r < heightMultiplier; r++)
         {
-            offset ??= Position.Default;
-            var _bgCopy = _console.BackgroundColor;
-            var _fgCopy = _console.ForegroundColor;
-
-            _console.BackgroundColor = cell.BackgroundColor;
-            _console.ForegroundColor = cell.SpriteColor;
-
-            var heightMultiplier = disableMultipliers ? 1 : _heightMultiplier;
-            var widthMultiplier = disableMultipliers ? 1 : _widthMultiplier;
-
-            // the grid cell may take up more than one display cell. 
-            for (int r = 0; r < heightMultiplier; r++)
+            for (int c = 0; c < widthMultiplier; c++)
             {
-                for (int c = 0; c < widthMultiplier; c++)
-                {
-                    var x = (cell.Position.X * widthMultiplier) + c + offset.Value.X;
-                    var y = (cell.Position.Y * heightMultiplier) + r + offset.Value.Y;
-                    _console.SetCursorPosition(x, y);
-                    _console.Write(cell.Sprite);
-                }
+                var x = (cell.Position.X * widthMultiplier) + c + offset.Value.X;
+                var y = (cell.Position.Y * heightMultiplier) + r + offset.Value.Y;
+                _console.SetCursorPosition(x, y);
+                _console.Write(cell.Sprite);
             }
-
-            _console.BackgroundColor = _bgCopy;
-            _console.ForegroundColor = _fgCopy;
         }
+
+        _console.BackgroundColor = _bgCopy;
+        _console.ForegroundColor = _fgCopy;
     }
 
     /// <summary>

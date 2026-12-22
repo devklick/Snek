@@ -9,7 +9,7 @@ public class Player : IStyled<PlayerCell>
 {
     public ConsoleColor BackgroundColor => ConsoleColor.White;
     public ConsoleColor SpriteColor => ConsoleColor.Red;
-    public char Sprite => Facing.GetSprite();
+    public char Sprite => Facing.Sprite;
     public Direction Facing { get; private set; }
     public List<PlayerCell> Cells { get; }
     public PlayerCell Head => Cells.First();
@@ -19,12 +19,12 @@ public class Player : IStyled<PlayerCell>
     public Player(FileLogger logger, Position midPoint, int initialLength = 5, Direction facing = Direction.North)
     {
         _logger = logger;
-        Cells = new();
+        Cells = [];
         Facing = facing;
         for (var i = 0; i < initialLength; i++)
         {
-            var x = Facing.IsHorizontal() ? (midPoint.X / 2) + i : midPoint.X;
-            var y = Facing.IsVertical() ? (midPoint.Y / 2) + i : midPoint.Y;
+            var x = Facing.IsHorizontal ? (midPoint.X / 2) + i : midPoint.X;
+            var y = Facing.IsVertical ? (midPoint.Y / 2) + i : midPoint.Y;
             Cells.Add(CreateCell(new(x, y), flipColors: i == 0, Facing));
         }
     }
@@ -80,14 +80,14 @@ public class Player : IStyled<PlayerCell>
             spriteColor = BackgroundColor;
         }
 
-        return new PlayerCell(position, backgroundColor, spriteColor, facing.Value.GetSprite(), facing.Value);
+        return new PlayerCell(position, backgroundColor, spriteColor, facing.Value.Sprite, facing.Value);
     }
 
     public void Reverse()
     {
         LogSelf();
 
-        var nextHeadFacing = GetNextHeadFacingDirection();
+        var nextHeadFacing = ReverseHeadDirection();
 
         ReverseCells(nextHeadFacing);
 
@@ -122,7 +122,7 @@ public class Player : IStyled<PlayerCell>
         }
     }
 
-    private Direction GetNextHeadFacingDirection()
+    private Direction ReverseHeadDirection()
     {
         // If possible, the reversed snake should face the direction 
         // that is opposite to the direction it is currently facing.
@@ -137,7 +137,7 @@ public class Player : IStyled<PlayerCell>
 
         if (secondLast.Position == neighbor)
         {
-            var directionOfTravel = GetDirectionOfTravel(Tail.Position, secondLast.Position);
+            var directionOfTravel = Position.GetDirectionOfTravel(Tail.Position, secondLast.Position);
             nextHeadFacing = directionOfTravel.GetOpposite();
             var message = $"Player would instantly collide with self if facing it's natural opposite direction, {Facing.GetOpposite()}. ";
             message += $"instead face the opposite direction that the tail is currently traveling in, {nextHeadFacing}";
@@ -152,15 +152,6 @@ public class Player : IStyled<PlayerCell>
     }
     private void LogSelf()
         => _logger.LogInfo(GetLogEventType(), ToString());
-
-    private static Direction GetDirectionOfTravel(Position first, Position second)
-    {
-        if (first.X > second.X) return Direction.West;
-        if (first.X < second.X) return Direction.East;
-        if (first.Y > second.Y) return Direction.North;
-        if (first.Y < second.Y) return Direction.South;
-        throw new NotImplementedException("No implementation for cells that are on the position");
-    }
 
     private string GetLogEventType([CallerMemberName] string memberName = "")
         => $"{nameof(Player)}.{memberName}";
