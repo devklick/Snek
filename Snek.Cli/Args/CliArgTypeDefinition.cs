@@ -1,4 +1,4 @@
-namespace Snek.Core.Cli;
+namespace Snek.Cli.Args;
 
 public class CliArgTypeDefinition(string type, string validation, List<(string name, string description)>? allowedValues = null)
 {

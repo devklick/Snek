@@ -1,19 +1,19 @@
 ﻿using System.Diagnostics.CodeAnalysis;
-using Snek.Core.Cli;
+using Snek.Cli.Args;
 using Snek.Core;
 
-namespace Snek.Console;
-using Console = System.Console;
+namespace Snek.Cli;
 
 class Program
 {
-    static void Main(string[] args)
+    async static Task Main(string[] args)
     {
         var cliArgs = new CliArgs(args);
 
         HandleArgs(cliArgs);
 
-        new Game(cliArgs.GameSettings).Play();
+        var console = new CliConsole();
+        await new Game(cliArgs.GameSettings, console).Play();
     }
 
     private static void HandleArgs(CliArgs cliArgs)

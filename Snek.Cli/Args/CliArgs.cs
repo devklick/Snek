@@ -5,11 +5,11 @@ using System.Reflection;
 using Snek.Core.Extensions;
 using Snek.Core.Settings;
 
-namespace Snek.Core.Cli;
+namespace Snek.Cli.Args;
 
 public class CliArgs
 {
-    public GameSettings GameSettings { get; } = GameSettings.Default;
+    public CliGameSettings GameSettings { get; } = CliGameSettings.Default;
     public bool RequiresHelp { get; private set; }
     public CliHelpInfo HelpInfo { get; private set; }
     public List<string> Errors { get; } = [];
@@ -136,7 +136,7 @@ public class CliArgs
     {
         var flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.SetProperty;
 
-        return typeof(GameSettings).GetProperties(flags)
+        return typeof(CliGameSettings).GetProperties(flags)
             .Select(argProp => (argProp, attr: argProp.GetCustomAttribute<CliArgAttribute>()))
             .Where(value => value.attr != null)!;
     }

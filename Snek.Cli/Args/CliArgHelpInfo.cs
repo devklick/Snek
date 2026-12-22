@@ -1,7 +1,7 @@
 using System.Text;
 using Snek.Core.Extensions;
 
-namespace Snek.Core.Cli;
+namespace Snek.Cli.Args;
 
 public class CliArgHelpInfo(string fullName, string[] shortNames, string description)
 {
