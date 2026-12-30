@@ -16,6 +16,11 @@ public class WebConsole : IConsole
     private const int _delay = 1; // milliseconds
 
     public bool KeyAvailable => _inputs.Any();
+
+    // The view is just an array, so it can be resized to whatever the game needs.
+    public bool CanResize => true;
+    public int LargestWindowWidth => 1000;
+    public int LargestWindowHeight => 1000;
     public Action? TriggerRefresh;
     public bool StateHasChanged { get; set; } = false;
     private Position _cursorPosition = Position.Default;
@@ -24,11 +29,25 @@ public class WebConsole : IConsole
 
     private Cell[,] View;
 
+    /// <summary>
+    /// The rendered HTML for each row, rebuilt only when a cell in that row changes.
+    /// Re-rendering only the changed rows keeps large grids responsive.
+    /// </summary>
+    private MarkupString[] _rows = [];
+    private bool[] _dirtyRows = [];
+
     private readonly Queue<ConsoleKeyInfo> _inputs = new();
 
     public WebConsole()
     {
         View = new Cell[WindowHeight, WindowWidth];
+        ResetRows();
+    }
+
+    private void ResetRows()
+    {
+        _rows = new MarkupString[View.GetLength(0)];
+        _dirtyRows = Enumerable.Repeat(true, View.GetLength(0)).ToArray();
     }
     public async Task Clear()
     {
@@ -36,9 +55,11 @@ public class WebConsole : IConsole
         {
             for (int column = 0; column < View.GetLength(1); column++)
             {
-                View[row, column] = new Cell(row, column, BackgroundColor, ForegroundColor, ' ');
+                View[row, column] = new Cell(column, row, BackgroundColor, ForegroundColor, ' ');
             }
         }
+        ResetRows();
+        StateHasChanged = true;
         await Task.CompletedTask;
     }
 
@@ -64,14 +85,20 @@ public class WebConsole : IConsole
 
     public async Task SetWindowSize(int width, int height)
     {
-        await Task.CompletedTask;
+        WindowWidth = width;
+        WindowHeight = height;
+        View = new Cell[height, width];
+        await Clear();
+        StateHasChanged = true;
     }
 
-    public async Task Write(char value)
+    public Task Write(char value)
     {
+        // No refresh here: the game refreshes the page once per loop, rather than once per character.
         View[_cursorPosition.Y, _cursorPosition.X] = new Cell(_cursorPosition.X, _cursorPosition.Y, BackgroundColor, ForegroundColor, value);
+        _dirtyRows[_cursorPosition.Y] = true;
         StateHasChanged = true;
-        await Refresh();
+        return Task.CompletedTask;
     }
 
     private ConsoleKeyInfo ReadKeyNoRefresh(bool capture)
@@ -142,43 +169,41 @@ public class WebConsole : IConsole
         }
     }
 
-    public MarkupString State
+    /// <summary>
+    /// The HTML for each row of the console. Only rows that have changed since the last call are rebuilt.
+    /// </summary>
+    public IReadOnlyList<MarkupString> Rows
     {
         get
         {
-            StringBuilder stateBuilder = new();
-            for (int row = 0; row < View.GetLength(0); row++)
+            for (int row = 0; row < _rows.Length; row++)
             {
-                for (int column = 0; column < View.GetLength(1); column++)
-                {
-                    if (View[row, column].BackgroundColor is not ConsoleColor.Black)
-                    {
-                        stateBuilder.Append($@"<span style=""background-color:{HtmlEncode(View[row, column].BackgroundColor)}"">");
-                    }
-                    if (View[row, column].SpriteColor is not ConsoleColor.White)
-                    {
-                        stateBuilder.Append($@"<span style=""color:{HtmlEncode(View[row, column].SpriteColor)}"">");
-                    }
-                    stateBuilder.Append(HttpUtility.HtmlEncode(View[row, column].Sprite));
-                    if (View[row, column].SpriteColor is not ConsoleColor.White)
-                    {
-                        stateBuilder.Append("</span>");
-                    }
-                    if (View[row, column].BackgroundColor is not ConsoleColor.Black)
-                    {
-                        stateBuilder.Append("</span>");
-                    }
-                    if ((_cursorPosition.X, _cursorPosition.Y) == (column, row))
-                    {
-                        stateBuilder.Append("</span>");
-                    }
-                }
-                stateBuilder.Append("<br />");
+                if (!_dirtyRows[row]) continue;
+                _rows[row] = RenderRow(row);
+                _dirtyRows[row] = false;
             }
-            string state = stateBuilder.ToString();
             StateHasChanged = false;
-            return (MarkupString)state;
+            return _rows;
         }
+    }
+
+    private MarkupString RenderRow(int row)
+    {
+        StringBuilder rowBuilder = new();
+        for (int column = 0; column < View.GetLength(1); column++)
+        {
+            // Every cell must be exactly one element: each row is laid out as a CSS grid,
+            // and consecutive bare text would be merged into a single grid item.
+            var cell = View[row, column];
+            var styles = new List<string>(2);
+            if (cell.BackgroundColor is not ConsoleColor.Black) styles.Add($"background-color:{HtmlEncode(cell.BackgroundColor)}");
+            if (cell.SpriteColor is not ConsoleColor.White) styles.Add($"color:{HtmlEncode(cell.SpriteColor)}");
+
+            rowBuilder.Append(styles.Count > 0 ? $@"<span style=""{string.Join(';', styles)}"">" : "<span>");
+            rowBuilder.Append(HttpUtility.HtmlEncode(cell.Sprite));
+            rowBuilder.Append("</span>");
+        }
+        return (MarkupString)rowBuilder.ToString();
     }
 
     private static string HtmlEncode(ConsoleColor color) => color switch

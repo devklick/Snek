@@ -3,7 +3,7 @@ namespace Snek.Core.Audio;
 public class AudioManager(bool enabled = true)
 {
     private readonly AudioPlayer _player = AudioPlayer.Create();
-    public bool Enabled { get; } = enabled;
+    public bool Enabled { get; set; } = enabled;
 
     public void PlayPlayerMovedSound()
     {

@@ -77,7 +77,11 @@ public class Hud : IStyled<Cell>, IGrid
     private void OnGameStateUpdated(object? sender, GameStateUpdatedEventArgs e)
     {
         var message = e.GameState.ToString().ToSentenceCase();
-        if (e.GameState.IsOver)
+        if (e.GameState == GameState.Paused)
+        {
+            message += " - esc to resume";
+        }
+        else if (e.GameState.IsOver)
         {
             var mapping = _input.GetMappingForInput(PlayerInput.Replay);
             if (mapping.Any())

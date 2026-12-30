@@ -41,6 +41,16 @@ public class Display
     /// </summary>
     private readonly IConsole _console;
 
+    private readonly GameGrid _grid;
+    private readonly Hud? _hud;
+
+    /// <summary>
+    /// Guards all drawing. Drawing a cell is several console calls (colours, cursor position, write),
+    /// so two draws interleaving would put characters in the wrong place or colour.
+    /// Batch draws (overlays, redraws) hold the lock for the whole batch.
+    /// </summary>
+    private readonly Lock _drawLock = new();
+
     /// <summary>
     /// Constructs the display and initializes the console by drawing the grid.
     /// </summary>
@@ -50,6 +60,8 @@ public class Display
     public Display(IConsole console, int width, int height, int widthMultiplier, int heightMultiplier, GameGrid gameGrid, Hud? hud = null)
     {
         _console = console;
+        _grid = gameGrid;
+        _hud = hud;
         _width = width;
         _height = height;
         _widthMultiplier = widthMultiplier;
@@ -57,14 +69,48 @@ public class Display
 
         InitializeConsole();
 
-        foreach (var cell in gameGrid.Cells) Draw(cell);
-        gameGrid.CellUpdated += OnGameGridCellUpdated;
+        if (hud != null) _hudOffset = hud.Offset;
 
-        if (hud != null)
+        Redraw();
+
+        gameGrid.CellUpdated += OnGameGridCellUpdated;
+        if (hud != null) hud.CellUpdated += OnHudCellUpdated;
+    }
+
+    /// <summary>
+    /// Stops listening for grid and HUD updates. Call this before replacing the display with a new one.
+    /// </summary>
+    public void Detach()
+    {
+        _grid.CellUpdated -= OnGameGridCellUpdated;
+        if (_hud != null) _hud.CellUpdated -= OnHudCellUpdated;
+    }
+
+    /// <summary>
+    /// Redraws everything: the grid (including the player and enemy) and the HUD.
+    /// Used to restore the display after something has been drawn over it, such as the options menu.
+    /// </summary>
+    public void Redraw()
+    {
+        lock (_drawLock)
         {
-            foreach (var cell in hud.Cells) Draw(cell, hud.Offset, true);
-            hud.CellUpdated += OnHudCellUpdated;
-            _hudOffset = hud.Offset;
+            foreach (var cell in _grid.GetRenderedCells()) Draw(cell);
+            if (_hud != null)
+            {
+                foreach (var cell in _hud.Cells) Draw(cell, _hudOffset, true);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Draws the specified <paramref name="cells"/> over the top of the grid.
+    /// Their positions are display positions, so they are not multiplied.
+    /// </summary>
+    public void DrawOverlay(IEnumerable<Cell> cells)
+    {
+        lock (_drawLock)
+        {
+            foreach (var cell in cells) Draw(cell, null, true);
         }
     }
 
@@ -75,6 +121,14 @@ public class Display
     /// <param name="offset">The position that the cell should be drawn relative to. Defaults to `0,0`</param>
     /// <param name="disableMultipliers">Whether or not multiplication (or rather repetition) of cells should be disabled.</param>
     private void Draw(Cell cell, Position? offset = null, bool disableMultipliers = false)
+    {
+        lock (_drawLock)
+        {
+            DrawUnlocked(cell, offset, disableMultipliers);
+        }
+    }
+
+    private void DrawUnlocked(Cell cell, Position? offset, bool disableMultipliers)
     {
         offset ??= Position.Default;
         var _bgCopy = _console.BackgroundColor;
@@ -122,21 +176,20 @@ public class Display
     {
         _console.Clear();
 
-        if (OperatingSystem.IsWindows())
+        if (_console.CanResize)
         {
-            InitializeWindowsConsole();
+            InitializeResizableConsole();
         }
         else
         {
-            InitializeNonWindowsConsole();
+            InitializeFixedSizeConsole();
         }
         _console.CursorVisible = false;
     }
 
-    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    private void InitializeWindowsConsole()
+    private void InitializeResizableConsole()
     {
-        // In Windows OS, we can control the size of the terminal at runtime, 
+        // Some consoles (Windows, the web console) let us control their size at runtime,
         // so lets set the dimensions based on the size of the game.
 
         // We add 1 to the buffer and window height to accommodate for overflow.
@@ -144,9 +197,9 @@ public class Display
         _console.SetBufferSize(_width, _height + 1);
     }
 
-    private void InitializeNonWindowsConsole()
+    private void InitializeFixedSizeConsole()
     {
-        // In non-windows OS, we cant control the console size.
+        // Otherwise we cant control the console size.
         // Instead, verify that its size will support the game dimensions and throw an error if not.
         var badWidth = _console.WindowWidth < _width;
         var badHeight = _console.WindowHeight < _height;

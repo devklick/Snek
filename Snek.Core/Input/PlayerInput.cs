@@ -19,7 +19,16 @@ public enum PlayerInput
     [MapToDirection(Direction.West)]
     FaceWest,
 
+    /// <summary>
+    /// Pauses the game and opens the options menu, or closes the menu and resumes.
+    /// </summary>
     TogglePause,
+
+    MenuUp,
+    MenuDown,
+    MenuLeft,
+    MenuRight,
+    MenuSelect,
 
     Replay,
 

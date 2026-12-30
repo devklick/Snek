@@ -1,13 +1,18 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+using Snek.Cli.Args;
 using Snek.Core;
 using Snek.Core.Settings;
 
-namespace Snek.Cli.Args;
+namespace Snek.Cli;
 
 public class CliGameSettings
 {
-    public static readonly CliGameSettings Default = new()
+    /// <summary>
+    /// Creates a new instance populated with the default settings.
+    /// A fresh instance is returned on every access, so callers can modify it without affecting anyone else.
+    /// </summary>
+    public static CliGameSettings Default => new()
     {
         Width = 15,
         Height = 15,
@@ -18,15 +23,15 @@ public class CliGameSettings
         DebugLogging = false,
     };
 
-    [CliArg("width", "x"), Range(13, 80)]
+    [CliArg("width", "x"), Range(GameSettings.MinWidth, GameSettings.MaxWidth)]
     [Description("The number of cells along the horizontal axis")]
     public int Width { get; set; }
 
-    [CliArg("height", "y"), Range(6, 80)]
+    [CliArg("height", "y"), Range(GameSettings.MinHeight, GameSettings.MaxHeight)]
     [Description("The number of cells along the vertical axis")]
     public int Height { get; set; }
 
-    [CliArg("speed", "s"), Range(1, 50)]
+    [CliArg("speed", "s"), Range(GameSettings.MinSpeed, GameSettings.MaxSpeed)]
     [Description("The starting number of times per second the snake will move")]
     public int InitialTicksPerSecond { get; set; }
 

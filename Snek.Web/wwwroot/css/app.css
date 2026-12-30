@@ -99,3 +99,13 @@ a, .btn-link {
     .loading-progress-text:after {
         content: var(--blazor-load-percentage-text, "Loading");
     }
+
+.console code {
+    display: block;
+}
+
+.console-row {
+    display: grid;
+    grid-template-columns: repeat(var(--console-columns), 1fr);
+    contain: content;
+}
