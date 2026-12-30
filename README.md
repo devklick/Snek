@@ -21,7 +21,7 @@ Features:
   - [x] Toggle sound effects
   - [x] Different behavior when colliding with a wall
   - [x] Runs in console (Windows, MacOS, Linux)
-  - [ ] Runs in Browser (Blazor)
+  - [x] [Runs in Browser](https://devklick.github.io/Snek) (Blazor)
 # Gameplay
 
 <details>
